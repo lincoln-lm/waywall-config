@@ -46,7 +46,8 @@ M.shadowed_res_mirror = function(options, dist, src_color, dst_color_1, dst_colo
         color_key = {
             input = src_color,
             output = dst_color_2
-        }
+        },
+        depth=1
     }, width, height)
     local second = helpers.res_mirror({
         src = options.src,
@@ -59,7 +60,8 @@ M.shadowed_res_mirror = function(options, dist, src_color, dst_color_1, dst_colo
         color_key = {
             input = src_color,
             output = dst_color_1
-        }
+        },
+        depth=2
     }, width, height)
     return {first, second}
 end
