@@ -359,7 +359,7 @@ local browser_sources = {
         height = 1600,
         exec_before = function()
             waywall.exec('uv run --project ' .. all_portals_overlay_path .. ' ' .. all_portals_overlay_path ..
-                             '/main.py')
+                             '/main.py server')
         end
     },
     canvas_overlay = {
@@ -372,6 +372,9 @@ local browser_sources = {
         end
     }
 }
+if all_portals == false then
+    browser_sources.all_portals_overlay = nil
+end
 
 local base_sens = 5.7 * 1.6666666
 
@@ -413,7 +416,8 @@ local config = {
             fragment = util.read_file("cosmetics.frag")
         },
         block_coords = {
-            vertex = util.read_file("block_coords.vert"),
+            vertex = string.gsub(util.read_file("block_coords.vert"), "ANCHOR", block_coords_src.x .. "," ..
+                block_coords_src.y .. "," .. block_coords_src.w .. "," .. block_coords_src.h),
             fragment = string.gsub(util.read_file("block_coords.frag"), "ANCHOR", block_coords_src.x .. "," ..
                 block_coords_src.y .. "," .. block_coords_src.w .. "," .. block_coords_src.h)
         }
@@ -432,6 +436,7 @@ local exec_browser_sources = function()
     for _, source in pairs(browser_sources) do
         if source.exec_before then
             source.exec_before()
+            waywall.sleep(100)
         end
         waywall.exec('npm start --prefix ' .. browser_source_path .. ' -- --url=' .. source.url .. ' --preload=' ..
                          source.preload .. (source.width and ' --width=' .. source.width or '') ..
@@ -754,6 +759,27 @@ config.actions = {
     end
 }
 
+local get_zsg_seed = function()
+    return util.exec_unsafe(util.config_folder("get_zsg_seed.sh")):sub(7)
+end
+
+local macro = function(table)
+    for _, key in ipairs(table) do
+        waywall.press_key(key)
+        waywall.sleep(10)
+    end
+end
+
+local typewrite = function(string)
+    for char in string:gmatch(".") do
+        if char == "-" then
+            char = "minus"
+        end
+        waywall.press_key(char)
+        waywall.sleep(10)
+    end
+end
+
 require("ww_command_line.init").setup(config, {
     start_key = "Ctrl-Shift-T",
     enter_key = "Return",
@@ -775,6 +801,37 @@ require("ww_command_line.init").setup(config, {
             io.popen(
                 util.config_folder("send_twitch_message.sh") .. " " .. util.config_folder(".twitch_token") .. " '" ..
                     string.gsub(table.concat(args, " "), "'", "'\\''") .. "'"):close()
+        end,
+        ["mpk"] = function(args)
+            if waywall.state().screen == "inworld" then
+                macro({"Esc", "Esc", "Tab", "Space", "Esc", "Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Tab",
+                       "Space"})
+                waywall.sleep(300)
+            end
+            if waywall.state().screen == "title" then
+                macro({"Esc", "Esc", "Tab", "Space", "Backspace", "Tab", "Tab", "Tab", "Space", "Tab", "Space", "Space",
+                       "Tab", "Tab", "Tab", "Tab", "Tab", "Space", "Tab", "Tab", "Tab"})
+                waywall.sleep(300)
+                typewrite(get_zsg_seed())
+                waywall.sleep(300)
+                macro({"Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Space"})
+                waywall.sleep(300)
+            end
+        end,
+        ["zsg"] = function(args)
+            if waywall.state().screen == "inworld" then
+                macro({"Esc", "Esc", "Tab", "Space", "Esc", "Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Tab",
+                       "Space"})
+            end
+            if waywall.state().screen == "title" then
+                macro({"Esc", "Esc", "Tab", "Space", "Backspace", "Tab", "Tab", "Tab", "Space", "Tab", "Tab", "Tab",
+                       "Tab", "Tab", "Tab", "Space", "Tab", "Tab", "Tab"})
+                waywall.sleep(300)
+                typewrite(get_zsg_seed())
+                waywall.sleep(300)
+                macro({"Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Space"})
+                waywall.sleep(300)
+            end
         end
     },
     arbitrary_command = function(key)
